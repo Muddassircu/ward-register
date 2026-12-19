@@ -5,7 +5,7 @@
 <h1 align="center">🏥 Ward Register</h1>
 
 <p align="center">
-  Offline-first Material 3 ward register for <strong>Android (ARM64)</strong> and <strong>Windows</strong> with spreadsheet-style inline editing, custom columns, bed dropdowns, and clinical photo attachments.
+  Offline-first Material UI ward register for <strong>Android (ARM64)</strong> and <strong>Windows</strong> with spreadsheet-style inline editing, custom columns, bed dropdowns, and clinical photo attachments.
 </p>
 
 ---
@@ -15,7 +15,7 @@
 - **Dynamic Custom Columns (`+ Cell/Col`) & Rows (`+ Row`):** Add custom tracking columns (such as *POD*, *Drain*, or *Hb%*) and patient rows on the fly.
 - **Quick Ward Dropdowns:** One-tap dropdown menus for ward beds (`B1–B4`, `OV`, `V`, `P1–P6`) and clinical status (`Pre-op`, `Post-op`, `Conservative`, `Workup`, `Discharge`).
 - **Clinical Photo Attachments:** Attach multiple wound, imaging, or prescription photos per patient row with full-screen preview and one-tap deletion.
-- **Material 3 Pastel Theme & Night Mode:** Soft pastel palette with a one-tap Night/Light toggle and Portrait/Landscape rotation support.
+- **Material UI Pastel Theme & Night Mode:** Soft pastel palette with a one-tap Night/Light toggle and Portrait/Landscape rotation support.
 
 ---
 
@@ -26,7 +26,7 @@ flowchart TD
     Clinician([Clinician]) -->|edits fields & selects values| Grid[Patient Grid & Dropdowns]
     Clinician -->|adds columns & rows| Grid
     Clinician -->|attaches photos| Photos[Photo Attachments]
-    Clinician -->|toggles theme| Theme[Material 3 Night/Light Theme]
+    Clinician -->|toggles theme| Theme[Material UI Night/Light Theme]
     Grid --> DB[(Local SQLite DB)]
     Photos --> Storage[(Local Photo Storage)]
 ```
