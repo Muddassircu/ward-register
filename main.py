@@ -15,6 +15,7 @@ os.makedirs(PHOTOS_DIR, exist_ok=True)
 
 BED_OPTIONS = ["B1", "B2", "B3", "B4", "OV", "V", "P1", "P2", "P3", "P4", "P5", "P6"]
 STATUS_OPTIONS = ["Pre-op", "Post-op", "Conservative", "Workup", "Discharge"]
+BASE_HEADERS = ["SL", "Bed", "Patient Name", "Photos", "Status", "Keyword", "Procedure", "Proc Date", "Diagnosis", "Unique Drug Rx", "Mobile"]
 
 PASTEL_MINT_BG = "#ECFDF5"
 PASTEL_LAVENDER_HEADER = "#EDE9FE"
@@ -116,12 +117,20 @@ def main(page: ft.Page):
 
     theme_btn = ft.IconButton(icon=ft.Icons.DARK_MODE_ROUNDED, tooltip="Night / Light Mode", on_click=toggle_theme)
     about_btn = ft.IconButton(icon=ft.Icons.INFO_OUTLINE_ROUNDED, tooltip="About Developer", on_click=open_about_dialog)
+
     file_picker = ft.FilePicker()
+    if hasattr(page, "services"):
+        page.services.append(file_picker)
+
+    def get_android_or_desktop_export_path(filename):
+        android_dl = "/storage/emulated/0/Download"
+        if os.path.isdir(android_dl) and os.access(android_dl, os.W_OK):
+            return os.path.join(android_dl, filename)
+        return os.path.join(BASE_DIR, filename)
 
     def build_export_rows():
         custom_cols = get_custom_cols()
-        base_headers = ["SL", "Bed", "Patient Name", "Status", "Keyword", "Procedure", "Proc Date", "Diagnosis", "Unique Drug Rx", "Mobile"]
-        headers = base_headers + [lbl for _, lbl in custom_cols]
+        export_headers = ["SL", "Bed", "Patient Name", "Status", "Keyword", "Procedure", "Proc Date", "Diagnosis", "Unique Drug Rx", "Mobile"] + [lbl for _, lbl in custom_cols]
         conn = get_conn()
         records = conn.execute("SELECT * FROM patients ORDER BY id ASC").fetchall()
         conn.close()
@@ -135,7 +144,7 @@ def main(page: ft.Page):
             vals = [sl, bed, name, study, keyword, proc, proc_date, diagnosis, drug, mobile]
             vals += [extra_data.get(k, "") for k, _ in custom_cols]
             rows.append(vals)
-        return headers, rows
+        return export_headers, rows
 
     def insert_imported_dicts(fieldnames, dict_rows):
         standard_map = {
@@ -190,9 +199,13 @@ def main(page: ft.Page):
     async def export_xlsx(e):
         headers, rows = build_export_rows()
         default_name = f"Ward_Register_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
-        save_path = await file_picker.save_file(file_name=default_name, allowed_extensions=["xlsx"])
+        save_path = None
+        try:
+            save_path = await file_picker.save_file(file_name=default_name, allowed_extensions=["xlsx"])
+        except Exception:
+            save_path = None
         if not save_path:
-            return
+            save_path = get_android_or_desktop_export_path(default_name)
 
         wb = openpyxl.Workbook()
         ws = wb.active
@@ -212,7 +225,7 @@ def main(page: ft.Page):
             ws.column_dimensions[col[0].column_letter].width = min(max(max_len + 4, 12), 42)
 
         wb.save(save_path)
-        notify(f"Exported {len(rows)} rows to Excel (.xlsx)")
+        notify(f"Saved Excel: {save_path}")
 
     async def import_xlsx(e):
         files = await file_picker.pick_files(allow_multiple=False, allowed_extensions=["xlsx"])
@@ -231,14 +244,19 @@ def main(page: ft.Page):
     async def export_csv(e):
         headers, rows = build_export_rows()
         default_name = f"Ward_Register_{datetime.now().strftime('%Y%m%d_%H%M')}.csv"
-        save_path = await file_picker.save_file(file_name=default_name, allowed_extensions=["csv"])
+        save_path = None
+        try:
+            save_path = await file_picker.save_file(file_name=default_name, allowed_extensions=["csv"])
+        except Exception:
+            save_path = None
         if not save_path:
-            return
+            save_path = get_android_or_desktop_export_path(default_name)
+
         with open(save_path, "w", newline="", encoding="utf-8-sig") as f:
             writer = csv.writer(f)
             writer.writerow(headers)
             writer.writerows(rows)
-        notify(f"Exported {len(rows)} rows to CSV")
+        notify(f"Saved CSV: {save_path}")
 
     async def import_csv(e):
         files = await file_picker.pick_files(allow_multiple=False, allowed_extensions=["csv"])
@@ -396,18 +414,17 @@ def main(page: ft.Page):
         horizontal_lines=ft.BorderSide(1, "#E2E8F0"),
         heading_row_color=PASTEL_LAVENDER_HEADER,
         column_spacing=8,
-        columns=[],
+        columns=[ft.DataColumn(ft.Text(h, weight=ft.FontWeight.BOLD)) for h in BASE_HEADERS] + [ft.DataColumn(ft.Text("Del", weight=ft.FontWeight.BOLD))],
         rows=[],
     )
 
-    def refresh_grid():
+    def refresh_grid(do_update=True):
         q = (search_box.value or "").lower().strip()
         f_bed = current_filter["bed"]
         custom_cols = get_custom_cols()
 
-        base_headers = ["SL", "Bed", "Patient Name", "Photos", "Status", "Keyword", "Procedure", "Proc Date", "Diagnosis", "Unique Drug Rx", "Mobile"]
         table.columns = (
-            [ft.DataColumn(ft.Text(h, weight=ft.FontWeight.BOLD)) for h in base_headers]
+            [ft.DataColumn(ft.Text(h, weight=ft.FontWeight.BOLD)) for h in BASE_HEADERS]
             + [ft.DataColumn(ft.Text(lbl, weight=ft.FontWeight.BOLD, color="#6D28D9")) for _, lbl in custom_cols]
             + [ft.DataColumn(ft.Text("Del", weight=ft.FontWeight.BOLD))]
         )
@@ -466,7 +483,8 @@ def main(page: ft.Page):
                 ft.DataCell(ft.IconButton(icon=ft.Icons.DELETE_OUTLINE_ROUNDED, icon_color="#E11D48", on_click=lambda e, rid=row_id: delete_row(rid)))
             )
             table.rows.append(ft.DataRow(cells=row_cells))
-        page.update()
+        if do_update:
+            page.update()
 
     def set_bed_filter(val):
         current_filter["bed"] = val
@@ -504,10 +522,10 @@ def main(page: ft.Page):
         ], spacing=8),
     )
 
+    refresh_grid(do_update=False)
     page.add(
         top_card,
         ft.Row([table], scroll=ft.ScrollMode.ALWAYS),
     )
-    refresh_grid()
 
 ft.run(main)
