@@ -1108,6 +1108,42 @@ def main(page: ft.Page):
         )
         page.show_dialog(dlg)
 
+    def open_legal_doc_dialog(doc_title, filename):
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+        candidates = [
+            os.path.join(base_dir, "assets", filename),
+            os.path.join(base_dir, filename),
+            os.path.join("assets", filename),
+            filename,
+        ]
+        doc_text = f"{filename} not found."
+        for path in candidates:
+            if os.path.exists(path):
+                try:
+                    with open(path, "r", encoding="utf-8") as f:
+                        doc_text = f.read()
+                    break
+                except Exception as ex:
+                    doc_text = f"Unable to load {filename}: {ex}"
+        legal_dlg = ft.AlertDialog(
+            modal=True,
+            title=ft.Text(doc_title, weight=ft.FontWeight.BOLD),
+            content=ft.Container(
+                width=420,
+                height=380,
+                content=ft.Column(
+                    scroll=ft.ScrollMode.AUTO,
+                    controls=[
+                        ft.Markdown(doc_text)
+                        if filename.endswith(".md")
+                        else ft.Text(doc_text, size=12, selectable=True)
+                    ],
+                ),
+            ),
+            actions=[ft.TextButton("Close", on_click=lambda _: page.pop_dialog())],
+        )
+        page.show_dialog(legal_dlg)
+
     def open_about_contact_dialog():
         async def copy_email(_):
             await ft.Clipboard().set(CONTACT_EMAIL)
@@ -1130,6 +1166,17 @@ def main(page: ft.Page):
                         ft.Divider(),
                         ft.Text("Contact Us", weight=ft.FontWeight.BOLD),
                         ft.Text(f"Developer Support: {CONTACT_EMAIL}", size=13),
+                    ft.Divider(),
+                    ft.Text("Legal & Open-Source License", weight=ft.FontWeight.BOLD),
+                    ft.Row(
+                        wrap=True,
+                        spacing=8,
+                        controls=[
+                            ft.OutlinedButton("Terms & Conditions", icon=ft.Icons.DESCRIPTION_OUTLINED, on_click=lambda _: open_legal_doc_dialog("Terms and Conditions", "TERMS.md")),
+                            ft.OutlinedButton("Privacy Policy", icon=ft.Icons.PRIVACY_TIP_OUTLINED, on_click=lambda _: open_legal_doc_dialog("Privacy Policy", "PRIVACY.md")),
+                            ft.OutlinedButton("MIT License", icon=ft.Icons.GAVEL_OUTLINED, on_click=lambda _: open_legal_doc_dialog("MIT License", "LICENSE")),
+                        ],
+                    ),
                         ft.Row(
                             spacing=8,
                             controls=[

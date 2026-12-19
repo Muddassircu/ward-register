@@ -47,3 +47,8 @@ Grab the latest signed installers from **[Releases](../../releases)**:
 Surgery & Allied Ward • **Muddassir Ltd**  
 Dhaka, Bangladesh  
 📧 `muddassircu@gmail.com`
+
+## Legal, Privacy & License
+* **[Terms and Conditions](TERMS.md)** — Clinical disclaimer, user responsibilities, and offline storage terms.
+* **[Privacy Policy](PRIVACY.md)** — Offline-first, zero-tracking local storage policy.
+* **[MIT License](LICENSE)** — Open-source software license (Copyright © 2026 Muddassir).
