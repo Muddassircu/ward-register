@@ -1,0 +1,49 @@
+<p align="center">
+  <img src="icon.png" width="110" alt="Ward Register Logo" />
+</p>
+
+<h1 align="center">🏥 Ward Register</h1>
+
+<p align="center">
+  Offline-first <strong>Material 3 Pastel UI</strong> ward register for <strong>Android (ARM64)</strong> and <strong>Windows</strong> with spreadsheet-style inline editing, custom columns, bed dropdowns, clinical photo attachments, and native Excel (<code>.xlsx</code>) &amp; CSV backup.
+</p>
+
+---
+
+## ✨ Key Features
+- **Spreadsheet-Style Inline Grid:** Tap any cell (`SL`, `Bed`, `Patient Name`, `Status`, `Keyword`, `Procedure`, `Proc Date`, `Diagnosis`, `Unique Drug Rx`, `Mobile`) to edit with instant local SQLite saving.
+- **Native Excel (`.xlsx`) & CSV Import/Export:** One-tap `Excel Out` / `Excel In` (with styled headers & auto-fitted columns) and `CSV Out` / `CSV In` so ward data moves effortlessly between mobile, desktop Excel, and team backups.
+- **Dynamic Custom Columns (`+ Cell/Col`) & Rows (`+ Row`):** Add custom tracking columns (such as *POD*, *Drain*, or *Hb%*) and patient rows on the fly—preserved automatically during `.xlsx` and `.csv` import/export.
+- **Quick Ward Dropdowns:** One-tap dropdown menus for ward beds (`B1–B4`, `OV`, `V`, `P1–P6`) and clinical status (`Pre-op`, `Post-op`, `Conservative`, `Workup`, `Discharge`).
+- **Clinical Photo Attachments:** Attach multiple wound, imaging, or prescription photos per patient row with full-screen preview and one-tap deletion.
+- **Material 3 Pastel UI & Night Mode:** Soft pastel palette with a one-tap Night/Light toggle and Portrait/Landscape rotation support.
+
+---
+
+## 🏗️ Architecture
+```mermaid
+flowchart TD
+    Clinician([Clinician]) -->|edits fields & selects values| Grid[Patient Grid & Dropdowns]
+    Clinician -->|adds columns & rows| Grid
+    Clinician -->|attaches photos| Photos[Photo Attachments]
+    Clinician -->|exports & imports .xlsx / .csv| DataIO[Excel & CSV Backup]
+    Clinician -->|toggles theme| Theme[Material 3 Pastel UI Night/Light Theme]
+    Grid --> DB[(Local SQLite DB)]
+    DataIO --> DB
+    Photos --> Storage[(Local Photo Storage)]
+```
+
+---
+
+## 📥 Download & Install
+Grab the latest signed installers from **[Releases](../../releases)**:
+- **Android (`ARM64`):** `ward-register.apk`
+- **Windows (`x64`):** `WardRegister.exe`
+
+---
+
+## 👨‍⚕️ Author
+**Dr. Muddassir Hossain**  
+Surgery & Allied Ward • **Muddassir Ltd**  
+Dhaka, Bangladesh  
+📧 `muddassircu@gmail.com`
