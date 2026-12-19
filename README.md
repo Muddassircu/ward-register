@@ -19,15 +19,29 @@
 
 ---
 
+
+## 🏗️ Architecture
+```mermaid
+flowchart TD
+    Clinician([Clinician]) -->|edits fields & selects values| Grid[Patient Grid & Dropdowns]
+    Clinician -->|adds columns & rows| Grid
+    Clinician -->|attaches photos| Photos[Photo Attachments]
+    Clinician -->|toggles theme| Theme[Material 3 Night/Light Theme]
+    Grid --> DB[(Local SQLite DB)]
+    Photos --> Storage[(Local Photo Storage)]
+```
+
+---
+
 ## 📥 Download & Install
 Grab the latest signed installers from **[Releases](../../releases)**:
-- **Android (`ARM64`):** `app-release.apk`
+- **Android (`ARM64`):** `ward-register.apk`
 - **Windows (`x64`):** `WardRegister.exe`
 
 ---
 
 ## 👨‍⚕️ Author
 **Dr. Muddassir Hossain**  
-Surgery Ward • **Muddassir Ltd**  
+Surgery & Allied Ward • **Muddassir Ltd**  
 Dhaka, Bangladesh  
 📧 `muddassircu@gmail.com`
