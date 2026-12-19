@@ -1,9 +1,12 @@
-﻿import json
+﻿import csv
+import json
 import os
 import shutil
 import sqlite3
 from datetime import datetime
 import flet as ft
+import openpyxl
+from openpyxl.styles import Font, PatternFill
 
 BASE_DIR = os.getenv("FLET_APP_STORAGE_DATA", ".")
 DB_FILE = os.path.join(BASE_DIR, "ward_register.db")
@@ -13,11 +16,9 @@ os.makedirs(PHOTOS_DIR, exist_ok=True)
 BED_OPTIONS = ["B1", "B2", "B3", "B4", "OV", "V", "P1", "P2", "P3", "P4", "P5", "P6"]
 STATUS_OPTIONS = ["Pre-op", "Post-op", "Conservative", "Workup", "Discharge"]
 
-# Pastel Material 3 Palette
 PASTEL_MINT_BG = "#ECFDF5"
 PASTEL_LAVENDER_HEADER = "#EDE9FE"
 PASTEL_ROSE_ACCENT = "#FFE4E6"
-PASTEL_SKY_CHIP = "#E0F2FE"
 PASTEL_TEAL_SEED = "#5EEAD4"
 
 def init_db():
@@ -32,7 +33,6 @@ def init_db():
         )
     """)
     c.execute("CREATE TABLE IF NOT EXISTS custom_cols (col_key TEXT PRIMARY KEY, col_label TEXT)")
-    # Migrate older table if extra_json column is missing
     cols = [r[1] for r in c.execute("PRAGMA table_info(patients)").fetchall()]
     if "extra_json" not in cols:
         c.execute("ALTER TABLE patients ADD COLUMN extra_json TEXT DEFAULT '{}'")
@@ -70,6 +70,9 @@ def main(page: ft.Page):
         conn.close()
         return res
 
+    def notify(msg):
+        page.show_dialog(ft.SnackBar(ft.Text(msg)))
+
     def open_about_dialog(e):
         dlg = ft.AlertDialog(
             shape=ft.RoundedRectangleBorder(radius=18),
@@ -84,19 +87,17 @@ def main(page: ft.Page):
                     border_radius=12,
                     content=ft.Column([
                         ft.Text("Dr. Muddassir Hossain", size=16, weight=ft.FontWeight.BOLD),
-                        ft.Text("Surgery Ward • Muddassir Ltd", size=13),
+                        ft.Text("Surgery & Allied Ward • Muddassir Ltd", size=13),
                         ft.Text("Dhaka, Bangladesh", size=13),
                         ft.Text("Contact: muddassircu@gmail.com", size=12, italic=True),
                     ], spacing=4),
                 ),
                 ft.Text(
-                    "Offline Material 3 Ward Register built for rapid bedside rounds, clinical photo documentation, and dynamic Excel-style cell & column entry.",
+                    "Offline Material 3 Ward Register with spreadsheet-style editing, custom columns, clinical photo attachments, and native Excel (.xlsx) & CSV import/export.",
                     size=12,
                 ),
             ], tight=True, width=320, spacing=10),
-            actions=[
-                ft.FilledButton("Close", on_click=lambda ev: page.pop_dialog()),
-            ],
+            actions=[ft.FilledButton("Close", on_click=lambda ev: page.pop_dialog())],
         )
         page.show_dialog(dlg)
 
@@ -115,6 +116,140 @@ def main(page: ft.Page):
 
     theme_btn = ft.IconButton(icon=ft.Icons.DARK_MODE_ROUNDED, tooltip="Night / Light Mode", on_click=toggle_theme)
     about_btn = ft.IconButton(icon=ft.Icons.INFO_OUTLINE_ROUNDED, tooltip="About Developer", on_click=open_about_dialog)
+    file_picker = ft.FilePicker()
+
+    def build_export_rows():
+        custom_cols = get_custom_cols()
+        base_headers = ["SL", "Bed", "Patient Name", "Status", "Keyword", "Procedure", "Proc Date", "Diagnosis", "Unique Drug Rx", "Mobile"]
+        headers = base_headers + [lbl for _, lbl in custom_cols]
+        conn = get_conn()
+        records = conn.execute("SELECT * FROM patients ORDER BY id ASC").fetchall()
+        conn.close()
+        rows = []
+        for r in records:
+            _, sl, bed, name, keyword, proc, proc_date, study, diagnosis, adm_date, drug, mobile, pid, photos, extra_raw = r
+            try:
+                extra_data = json.loads(extra_raw or "{}")
+            except Exception:
+                extra_data = {}
+            vals = [sl, bed, name, study, keyword, proc, proc_date, diagnosis, drug, mobile]
+            vals += [extra_data.get(k, "") for k, _ in custom_cols]
+            rows.append(vals)
+        return headers, rows
+
+    def insert_imported_dicts(fieldnames, dict_rows):
+        standard_map = {
+            "sl": "sl", "bed": "bed", "patient name": "name", "name": "name",
+            "status": "study", "keyword": "keyword", "procedure": "proc",
+            "proc date": "proc_date", "diagnosis": "diagnosis",
+            "unique drug rx": "drug", "drug": "drug", "mobile": "mobile",
+        }
+        existing_custom = {lbl.lower(): k for k, lbl in get_custom_cols()}
+        conn = get_conn()
+
+        custom_field_keys = {}
+        for col_name in fieldnames:
+            if not col_name:
+                continue
+            norm = str(col_name).strip().lower()
+            if norm not in standard_map and norm not in ("photos", "del"):
+                if norm in existing_custom:
+                    custom_field_keys[col_name] = existing_custom[norm]
+                else:
+                    new_key = f"c_{datetime.now().strftime('%Y%m%d%H%M%S%f')}"
+                    conn.execute("INSERT INTO custom_cols (col_key, col_label) VALUES (?, ?)", (new_key, str(col_name).strip()))
+                    existing_custom[norm] = new_key
+                    custom_field_keys[col_name] = new_key
+
+        imported = 0
+        for row in dict_rows:
+            vals = {"sl": "", "bed": "B1", "name": "", "keyword": "", "proc": "", "proc_date": "", "study": "Workup", "diagnosis": "", "drug": "", "mobile": ""}
+            extra = {}
+            for col_name, cell_val in row.items():
+                if not col_name:
+                    continue
+                norm = str(col_name).strip().lower()
+                text_val = "" if cell_val is None else str(cell_val).strip()
+                if norm in standard_map:
+                    vals[standard_map[norm]] = text_val
+                elif col_name in custom_field_keys:
+                    extra[custom_field_keys[col_name]] = text_val
+
+            if any(vals.values()) or any(extra.values()):
+                conn.execute(
+                    "INSERT INTO patients (sl, bed, name, keyword, proc, proc_date, study, diagnosis, adm_date, drug, mobile, pid, photos, extra_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, '', '', ?)",
+                    (vals["sl"], vals["bed"], vals["name"], vals["keyword"], vals["proc"], vals["proc_date"], vals["study"], vals["diagnosis"], vals["drug"], vals["mobile"], json.dumps(extra)),
+                )
+                imported += 1
+
+        conn.commit()
+        conn.close()
+        refresh_grid()
+        return imported
+
+    async def export_xlsx(e):
+        headers, rows = build_export_rows()
+        default_name = f"Ward_Register_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
+        save_path = await file_picker.save_file(file_name=default_name, allowed_extensions=["xlsx"])
+        if not save_path:
+            return
+
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = "Ward Register"
+        ws.append(headers)
+        header_fill = PatternFill(start_color="EDE9FE", end_color="EDE9FE", fill_type="solid")
+        header_font = Font(bold=True, color="1E1B4B")
+        for cell in ws[1]:
+            cell.fill = header_fill
+            cell.font = header_font
+
+        for r in rows:
+            ws.append(r)
+
+        for col in ws.columns:
+            max_len = max(len(str(c.value or "")) for c in col)
+            ws.column_dimensions[col[0].column_letter].width = min(max(max_len + 4, 12), 42)
+
+        wb.save(save_path)
+        notify(f"Exported {len(rows)} rows to Excel (.xlsx)")
+
+    async def import_xlsx(e):
+        files = await file_picker.pick_files(allow_multiple=False, allowed_extensions=["xlsx"])
+        if not files or not files[0].path:
+            return
+        wb = openpyxl.load_workbook(files[0].path, data_only=True)
+        ws = wb.active
+        all_rows = list(ws.iter_rows(values_only=True))
+        if len(all_rows) < 2:
+            return
+        headers = [str(h or "").strip() for h in all_rows[0]]
+        dict_rows = [dict(zip(headers, r)) for r in all_rows[1:]]
+        count = insert_imported_dicts(headers, dict_rows)
+        notify(f"Imported {count} rows from Excel (.xlsx)")
+
+    async def export_csv(e):
+        headers, rows = build_export_rows()
+        default_name = f"Ward_Register_{datetime.now().strftime('%Y%m%d_%H%M')}.csv"
+        save_path = await file_picker.save_file(file_name=default_name, allowed_extensions=["csv"])
+        if not save_path:
+            return
+        with open(save_path, "w", newline="", encoding="utf-8-sig") as f:
+            writer = csv.writer(f)
+            writer.writerow(headers)
+            writer.writerows(rows)
+        notify(f"Exported {len(rows)} rows to CSV")
+
+    async def import_csv(e):
+        files = await file_picker.pick_files(allow_multiple=False, allowed_extensions=["csv"])
+        if not files or not files[0].path:
+            return
+        with open(files[0].path, "r", encoding="utf-8-sig", errors="replace") as f:
+            reader = csv.DictReader(f)
+            if not reader.fieldnames:
+                return
+            count = insert_imported_dicts(reader.fieldnames, list(reader))
+        notify(f"Imported {count} rows from CSV")
 
     def update_field(row_id, col, value):
         conn = get_conn()
@@ -184,8 +319,6 @@ def main(page: ft.Page):
         conn.close()
         refresh_grid()
 
-    file_picker = ft.FilePicker()
-
     async def trigger_photo_add(row_id):
         files = await file_picker.pick_files(allow_multiple=True, file_type=ft.FilePickerFileType.IMAGE)
         if not files:
@@ -231,16 +364,10 @@ def main(page: ft.Page):
 
     def make_cell(row_id, col_name, val, width=115, is_extra=False):
         return ft.TextField(
-            value=val or "",
-            width=width,
-            text_size=13,
-            border_radius=10,
+            value=val or "", width=width, text_size=13, border_radius=10,
             content_padding=ft.Padding.symmetric(horizontal=8, vertical=6),
-            border_color="#CBD5E1",
-            focused_border_color="#7C3AED",
-            multiline=True,
-            min_lines=1,
-            max_lines=3,
+            border_color="#CBD5E1", focused_border_color="#7C3AED",
+            multiline=True, min_lines=1, max_lines=3,
             on_blur=lambda e: update_extra_field(row_id, col_name, e.control.value) if is_extra else update_field(row_id, col_name, e.control.value),
         )
 
@@ -249,10 +376,7 @@ def main(page: ft.Page):
         if val and val not in opts:
             opts.insert(0, val)
         return ft.Dropdown(
-            value=val if val in opts else None,
-            width=width,
-            text_size=13,
-            border_radius=10,
+            value=val if val in opts else None, width=width, text_size=13, border_radius=10,
             content_padding=ft.Padding.symmetric(horizontal=8, vertical=4),
             options=[ft.dropdown.Option(o) for o in opts],
             on_select=lambda e: update_field(row_id, col_name, e.control.value),
@@ -261,9 +385,7 @@ def main(page: ft.Page):
     search_box = ft.TextField(
         hint_text="Search bed, name, diagnosis, drug...",
         prefix_icon=ft.Icons.SEARCH_ROUNDED,
-        border_radius=14,
-        dense=True,
-        expand=True,
+        border_radius=14, dense=True, expand=True,
         on_change=lambda e: refresh_grid(),
     )
 
@@ -321,13 +443,7 @@ def main(page: ft.Page):
                         )
                     )
             photo_controls.append(
-                ft.IconButton(
-                    icon=ft.Icons.ADD_A_PHOTO_ROUNDED,
-                    icon_size=18,
-                    icon_color="#7C3AED",
-                    tooltip="Add Photo",
-                    on_click=lambda e, rid=row_id: page.run_task(trigger_photo_add, rid),
-                )
+                ft.IconButton(icon=ft.Icons.ADD_A_PHOTO_ROUNDED, icon_size=18, icon_color="#7C3AED", on_click=lambda e, rid=row_id: page.run_task(trigger_photo_add, rid))
             )
 
             row_cells = [
@@ -369,9 +485,13 @@ def main(page: ft.Page):
                 ft.Row([
                     about_btn,
                     theme_btn,
+                    ft.FilledTonalButton("Excel Out", icon=ft.Icons.TABLE_VIEW_ROUNDED, on_click=lambda e: page.run_task(export_xlsx, e)),
+                    ft.FilledTonalButton("Excel In", icon=ft.Icons.FILE_OPEN_ROUNDED, on_click=lambda e: page.run_task(import_xlsx, e)),
+                    ft.FilledTonalButton("CSV Out", icon=ft.Icons.UPLOAD_FILE_ROUNDED, on_click=lambda e: page.run_task(export_csv, e)),
+                    ft.FilledTonalButton("CSV In", icon=ft.Icons.DOWNLOAD_ROUNDED, on_click=lambda e: page.run_task(import_csv, e)),
                     ft.FilledTonalButton("+ Cell/Col", icon=ft.Icons.VIEW_COLUMN_ROUNDED, on_click=open_add_column_dialog),
                     ft.FilledButton("+ Row", icon=ft.Icons.ADD_ROUNDED, on_click=add_row),
-                ], spacing=4),
+                ], spacing=4, wrap=True),
             ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, wrap=True),
             ft.Row([search_box]),
             ft.Row([
