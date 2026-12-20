@@ -1,15 +1,25 @@
 [project]
 name = "ward-register"
-version = "1.0.0"
-description = "Ward Register with Clinical Photos, Excel (.xlsx) & CSV Import/Export"
-requires-python = ">=3.10"
-dependencies = ["flet>=1.0.0", "openpyxl>=3.1.0"]
+version = "1.2.0"
+description = "Offline-first clinical ward register with Excel/CSV sync and bedside photo attachments"
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [
+    { name = "Dr. Muddassir Hossain", email = "muddassircu@gmail.com" }
+]
+dependencies = [
+    "flet",
+    "openpyxl",
+    "pillow",
+]
 
 [tool.flet]
-org = "com.wardduty"
+build_number = 120
+org = "com.muddassir"
 product = "Ward Register"
+company = "Muddassir Ltd"
+copyright = "Copyright (C) 2026 Dr. Muddassir Hossain"
+permissions = ["camera", "storage", "photos"]
 
-[tool.flet.android]
-permission."android.permission.CAMERA" = true
-permission."android.permission.READ_MEDIA_IMAGES" = true
-permission."android.permission.READ_EXTERNAL_STORAGE" = true
+[tool.flet.app]
+path = "."
