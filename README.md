@@ -15,9 +15,8 @@
 - **Native Excel (`.xlsx`) & CSV Import/Export:** One-tap `Excel Out` / `Excel In` (with styled headers & auto-fitted columns) and `CSV Out` / `CSV In` so ward data moves effortlessly between mobile, desktop Excel, and team backups.
 - **Dynamic Custom Columns (`+ Cell/Col`) & Rows (`+ Row`):** Add custom tracking columns (such as *POD*, *Drain*, or *Hb%*) and patient rows on the fly—preserved automatically during `.xlsx` and `.csv` import/export.
 - **Quick Ward Dropdowns:** One-tap dropdown menus for ward beds (`B1–B4`, `OV`, `V`, `P1–P6`) and clinical status (`Pre-op`, `Post-op`, `Conservative`, `Workup`, `Discharge`).
-- **Clinical Photo Attachments:** Attach multiple wound, imaging, or prescription photos per patient row with full-screen preview and one-tap deletion.
-- **Material 3 Pastel UI & Night Mode:** Soft pastel palette with a one-tap Night/Light toggle and Portrait/Landscape rotation support.
-
+- **Built-In Media Gallery & Photo Attachments:** Attach multiple wound, imaging, or prescription photos per patient row (auto-compressed `<= 200 KB`) and manage them in a centralized **Media Gallery** with full-screen preview, multi-select, and batch deletion.
+- **Automated Discharge Auto-Delete:** Automatically purges discharged patient records and their linked photos after a configurable retention period (`7–180 days` post-discharge, or disabled) at startup and manual refresh.
 ---
 
 ## 🏗️ Architecture
@@ -25,12 +24,14 @@
 flowchart TD
     Clinician([Clinician]) -->|edits fields & selects values| Grid[Patient Grid & Dropdowns]
     Clinician -->|adds columns & rows| Grid
-    Clinician -->|attaches photos| Photos[Photo Attachments]
+    Clinician -->|attaches & batch-manages photos| Gallery[Built-In Media Gallery]
     Clinician -->|exports & imports .xlsx / .csv| DataIO[Excel & CSV Backup]
-    Clinician -->|toggles theme| Theme[Material 3 Pastel UI Night/Light Theme]
+    Clinician -->|toggles theme & retention| Engine[Auto-Delete & Material 3 Pastel UI]
     Grid --> DB[(Local SQLite DB)]
     DataIO --> DB
-    Photos --> Storage[(Local Photo Storage)]
+    Gallery --> Storage[(Local Photo Storage)]
+    Engine -->|purges expired discharges| DB
+    Engine -->|cleans linked photos| Storage
 ```
 
 ---
