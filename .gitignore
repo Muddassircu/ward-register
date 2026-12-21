@@ -183,3 +183,6 @@ ward_photos/
 bump_version.py
 patch_email.py
 patch_textfield.py
+*.bak*
+*.jks
+ward_data/
