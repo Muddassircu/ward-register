@@ -2,13 +2,11 @@
 
 ## Supported Versions
 
-Security updates and bug fixes are provided for all `1.x` releases of **Ward Register**:
+Security updates and bug fixes are provided for **all versions** of **Ward Register**:
 
-| Version | Supported |
-| ------- | --------- |
-| 1.2.x   | Yes       |
-| 1.1.x   | Yes       |
-| 1.0.x   | Yes       |
+| Version      | Supported |
+| ------------ | --------- |
+| All versions | Yes       |
 
 ---
 
