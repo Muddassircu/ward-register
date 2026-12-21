@@ -47,7 +47,7 @@ For international users or cross-border clinical governance alignment, you agree
 ---
 
 ## 6. Open-Source License (MIT)
-The source code of Ward Register is licensed under the **MIT License**. Subject to the MIT License terms, you may use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the software, provided the original copyright and permission notices are included.
+The source code of Ward Register is licensed under the **GNU AGPLv3 License**. Subject to the GNU AGPLv3 License terms, you may use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the software, provided the original copyright and permission notices are included.
 
 ---
 
