@@ -52,4 +52,4 @@ Dhaka, Bangladesh
 ## Legal, Privacy & License
 * **[Terms and Conditions](TERMS.md)** — Clinical disclaimer, user responsibilities, and offline storage terms.
 * **[Privacy Policy](PRIVACY.md)** — Offline-first, zero-tracking local storage policy.
-* **[MIT License](LICENSE)** — Open-source software license (Copyright © 2026 Muddassir).
+* **[GNU AGPLv3 License](LICENSE)** — Open-source software license (Copyright © 2026 Muddassir).
