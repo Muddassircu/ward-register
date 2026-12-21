@@ -23,14 +23,14 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           path-to-signatures: 'signatures/cla.json'
-          path-to-document: 'https://github.com'
+          path-to-document: 'https://github.com/Muddassircu/ward-register/blob/main/CLA.md'
           branch: 'main'
           allowlist: 'Muddassircu,dependabot[bot]'
           remote-organization-name: 'Muddassircu'
           remote-repository-name: 'ward-register'
           create-file-commit-message: 'chore(cla): create signatures/cla.json'
           signed-commit-message: 'chore(cla): @$contributorName signed the CLA'
-          custom-notsigned-prcomment: 'Thank you for your submission! Please read [CLA.md](https://github.com) and comment `I have read the CLA Document and I hereby sign the CLA` on this pull request to sign.'
+          custom-notsigned-prcomment: 'Thank you for your submission! Please read [CLA.md](https://github.com/Muddassircu/ward-register/blob/main/CLA.md) and comment `I have read the CLA Document and I hereby sign the CLA` on this pull request to sign.'
           custom-pr-sign-comment: 'I have read the CLA Document and I hereby sign the CLA'
           signed-label: 'cla-signed'
           unsigned-label: 'awaiting-cla'
