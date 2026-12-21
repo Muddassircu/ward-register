@@ -56,7 +56,7 @@ FALLBACK_DOCS = {
         "1. **Organizational Tool Only:** Ward Register is an offline-first spreadsheet utility for authorized healthcare professionals. It does not provide medical advice or diagnosis.\n"
         "2. **Confidentiality & Device Security:** You are responsible for patient consent, hospital policy compliance, and securing your device with a strong screen lock.\n"
         "3. **Local Storage & Backups:** All records (`ward_register.db`) and photos (`ward_photos`) stay on your device. Maintain regular backups via **Excel Out** or **CSV Out**.\n"
-        "4. **MIT License:** Provided \"AS IS\" without warranty under the MIT License."
+        "4. **GNU AGPLv3 License:** Provided \"AS IS\" without warranty under the GNU AGPLv3 License."
     ),
     "PRIVACY.md": (
         "# Privacy Policy for Ward Register\n\n"
@@ -67,7 +67,7 @@ FALLBACK_DOCS = {
         "3. **User-Controlled Exports:** Data leaves the app only when you manually export `.xlsx` or `.csv` files."
     ),
     "LICENSE": (
-        "MIT License\n\n"
+        "GNU AGPLv3 License\n\n"
         "Copyright (c) 2026 Muddassir\n\n"
         "Permission is hereby granted, free of charge, to any person obtaining a copy "
         "of this software and associated documentation files (the \"Software\"), to deal "
@@ -414,9 +414,9 @@ def main(page: ft.Page):
                         on_click=lambda ev: (page.pop_dialog(), open_doc_viewer("Privacy Policy", "PRIVACY.md")),
                     ),
                     ft.OutlinedButton(
-                        "MIT License",
+                        "GNU AGPLv3 License",
                         icon=ft.Icons.GAVEL_ROUNDED,
-                        on_click=lambda ev: (page.pop_dialog(), open_doc_viewer("MIT License", "LICENSE")),
+                        on_click=lambda ev: (page.pop_dialog(), open_doc_viewer("GNU AGPLv3 License", "LICENSE")),
                     ),
                 ], wrap=True, spacing=6),
                 ft.Row([
