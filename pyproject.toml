@@ -1,4 +1,5 @@
 [project]
+license = "AGPL-3.0-or-later"
 name = "ward-register"
 version = "1.2.0"
 description = "Offline-first clinical ward register with Excel/CSV sync and bedside photo attachments"
